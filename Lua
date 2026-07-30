@@ -1,0 +1,408 @@
+-- ===================================================
+-- Universal God Menu | Ultimate Hub + ย้ายปุ่ม Fly เข้า UI
+-- ===================================================
+
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+   Name = "👑 Lucky & Rainbow Block | Ultimate Hub",
+   LoadingTitle = "กำลังโหลดระบบหลัก...",
+   LoadingSubtitle = "by AI Friend",
+   ConfigurationSaving = { Enabled = false },
+   KeySystem = false
+})
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+-- ===================================================
+-- แท็บที่ 1: ระบบตัวละคร
+-- ===================================================
+local MainTab = Window:CreateTab("⚡ ระบบตัวละคร", 4483362458)
+
+MainTab:CreateSection("🦘 กระโดดไม่จำกัด")
+local infJump = false
+UserInputService.JumpRequest:Connect(function()
+   if infJump then
+      local char = LocalPlayer.Character
+      if char and char:FindFirstChildOfClass("Humanoid") then
+         char:FindFirstChildOfClass("Humanoid"):ChangeState("Jumping")
+      end
+   end
+end)
+
+MainTab:CreateToggle({
+   Name = "เปิดกระโดดไม่จำกัด (Infinite Jump)",
+   CurrentValue = false,
+   Callback = function(Value)
+      infJump = Value
+   end,
+})
+
+MainTab:CreateSection("🏃 ความเร็วตัวละคร")
+local speedEnabled = false
+local walkSpeedValue = 100
+
+RunService.Heartbeat:Connect(function()
+   if speedEnabled then
+      local char = LocalPlayer.Character
+      if char and char:FindFirstChildOfClass("Humanoid") then
+         char:FindFirstChildOfClass("Humanoid").WalkSpeed = walkSpeedValue
+      end
+   end
+end)
+
+MainTab:CreateToggle({
+   Name = "เปิดใช้งานความเร็ววิ่ง",
+   CurrentValue = false,
+   Callback = function(Value)
+      speedEnabled = Value
+      if not Value then
+         local char = LocalPlayer.Character
+         if char and char:FindFirstChildOfClass("Humanoid") then
+            char:FindFirstChildOfClass("Humanoid").WalkSpeed = 16
+         end
+      end
+   end,
+})
+
+MainTab:CreateSlider({
+   Name = "ปรับระดับความเร็ววิ่ง",
+   Range = {16, 500},
+   Increment = 10,
+   Suffix = "WalkSpeed",
+   CurrentValue = 100,
+   Callback = function(Value)
+      walkSpeedValue = Value
+   end,
+})
+
+MainTab:CreateSection("🛡️ อมตะป้องกันดาเมจ (God Mode)")
+
+local godMode = false
+local godLoop
+
+local function applyGodBypass()
+   if godLoop then godLoop:Disconnect() end
+   
+   godLoop = RunService.Stepped:Connect(function()
+      if not godMode then return end
+      
+      local char = LocalPlayer.Character
+      if char then
+         local hum = char:FindFirstChildOfClass("Humanoid")
+         if hum then
+            hum:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
+            if hum.Health < hum.MaxHealth then
+               hum.Health = hum.MaxHealth
+            end
+         end
+         
+         for _, part in ipairs(char:GetDescendants()) do
+            if part:IsA("TouchTransmitter") then
+               part:Destroy()
+            end
+         end
+      end
+   end)
+end
+
+MainTab:CreateToggle({
+   Name = "เปิดโหมดอมตะ (God Mode Bypass)",
+   CurrentValue = false,
+   Callback = function(Value)
+      godMode = Value
+      if godMode then
+         applyGodBypass()
+         Rayfield:Notify({Title = "เปิดอมตะสำเร็จ", Content = "ล็อกสถานะเลือดและดักการรับดาเมจแล้ว", Duration = 3})
+      else
+         if godLoop then godLoop:Disconnect() end
+         local char = LocalPlayer.Character
+         if char then
+            local hum = char:FindFirstChildOfClass("Humanoid")
+            if hum then
+               hum:SetStateEnabled(Enum.HumanoidStateType.Dead, true)
+            end
+         end
+      end
+   end,
+})
+
+-- ===================================================
+-- แท็บที่ 2: ระบบการต่อสู้ (Wide Area Kill Aura)
+-- ===================================================
+local CombatTab = Window:CreateTab("⚔️ ระบบต่อสู้", 4483362458)
+
+CombatTab:CreateSection("🗡️ Wide Kill Aura (ออร่ากวาดล้างวงกว้าง)")
+
+local killAura = false
+local auraDistance = 150
+
+task.spawn(function()
+   while true do
+      task.wait(0.03)
+      if killAura then
+         pcall(function()
+            local myChar = LocalPlayer.Character
+            if not myChar or not myChar:FindFirstChild("HumanoidRootPart") then return end
+            local myHrp = myChar.HumanoidRootPart
+            
+            local tool = myChar:FindFirstChildOfClass("Tool")
+            
+            for _, enemy in ipairs(Players:GetPlayers()) do
+               if enemy ~= LocalPlayer and enemy.Character and enemy.Character:FindFirstChild("HumanoidRootPart") and enemy.Character:FindFirstChildOfClass("Humanoid") then
+                  local enemyHrp = enemy.Character.HumanoidRootPart
+                  local enemyHum = enemy.Character:FindFirstChildOfClass("Humanoid")
+                  
+                  if enemyHum.Health > 0 then
+                     local dist = (myHrp.Position - enemyHrp.Position).Magnitude
+                     if dist <= auraDistance then
+                        if tool then
+                           tool:Activate()
+                           for _, v in ipairs(tool:GetDescendants()) do
+                              if v:IsA("RemoteEvent") then
+                                 v:FireServer(enemyHrp.Position, enemy.Character)
+                              end
+                           end
+                        end
+                        
+                        for _, part in ipairs(enemy.Character:GetChildren()) do
+                           if part:IsA("BasePart") then
+                              if tool and tool:FindFirstChild("Handle") then
+                                 firetouchinterest(tool.Handle, part, 0)
+                                 firetouchinterest(tool.Handle, part, 1)
+                              end
+                              firetouchinterest(myHrp, part, 0)
+                              firetouchinterest(myHrp, part, 1)
+                           end
+                        end
+                     end
+                  end
+               end
+            end
+         end)
+      end
+   end
+end)
+
+CombatTab:CreateToggle({
+   Name = "เปิดใช้งาน Wide Kill Aura",
+   CurrentValue = false,
+   Callback = function(Value)
+      killAura = Value
+      if killAura then
+         Rayfield:Notify({Title = "Wide Kill Aura", Content = "เปิดระบบกวาดล้างวงกว้างเรียบร้อยแล้ว!", Duration = 2})
+      end
+   end,
+})
+
+CombatTab:CreateSlider({
+   Name = "ปรับระยะความกว้าง Kill Aura",
+   Range = {20, 500},
+   Increment = 10,
+   Suffix = "Studs",
+   CurrentValue = 150,
+   Callback = function(Value)
+      auraDistance = Value
+   end,
+})
+
+-- ===================================================
+-- แท็บที่ 3: เสกของ / ฟีเจอร์พิเศษ (Lucky & Rainbow Block)
+-- ===================================================
+local SpawnerTab = Window:CreateTab("🎁 ระบบเสกของ", 4483362458)
+
+SpawnerTab:CreateSection("📦 Lucky Block")
+SpawnerTab:CreateButton({
+   Name = "✨ เสก Lucky Block (1 อัน)",
+   Callback = function()
+      pcall(function()
+         ReplicatedStorage:WaitForChild("SpawnLuckyBlock"):FireServer()
+      end)
+   end,
+})
+
+local autoSpawnBlock = false
+SpawnerTab:CreateToggle({
+   Name = "🔄 เปิดเสก Lucky Block รัวๆ อัตโนมัติ",
+   CurrentValue = false,
+   Callback = function(Value)
+      autoSpawnBlock = Value
+      task.spawn(function()
+         while autoSpawnBlock do
+            pcall(function()
+               ReplicatedStorage:WaitForChild("SpawnLuckyBlock"):FireServer()
+            end)
+            task.wait(0.2)
+         end
+      end)
+   end,
+})
+
+SpawnerTab:CreateSection("🌈 Rainbow Block")
+SpawnerTab:CreateButton({
+   Name = "🌟 เสก Rainbow Block (1 อัน)",
+   Callback = function()
+      pcall(function()
+         ReplicatedStorage:WaitForChild("SpawnRainbowBlock"):FireServer()
+      end)
+   end,
+})
+
+local autoSpawnRainbow = false
+SpawnerTab:CreateToggle({
+   Name = "🔄 เปิดเสก Rainbow Block รัวๆ อัตโนมัติ",
+   CurrentValue = false,
+   Callback = function(Value)
+      autoSpawnRainbow = Value
+      task.spawn(function()
+         while autoSpawnRainbow do
+            pcall(function()
+               ReplicatedStorage:WaitForChild("SpawnRainbowBlock"):FireServer()
+            end)
+            task.wait(0.2)
+         end
+      end)
+   end,
+})
+
+SpawnerTab:CreateSection("🧲 ฟังก์ชันดูดบล็อกบนแมพ")
+SpawnerTab:CreateButton({
+   Name = "🧲 ดึง/วาร์ปบล็อกบนแมพมาหาตัว",
+   Callback = function()
+      pcall(function()
+         local myChar = LocalPlayer.Character
+         if not myChar or not myChar:FindFirstChild("HumanoidRootPart") then return end
+         local myHrp = myChar.HumanoidRootPart
+         
+         local count = 0
+         for _, obj in ipairs(workspace:GetDescendants()) do
+            if obj:IsA("BasePart") and (obj.Name:lower():find("lucky") or obj.Name:lower():find("block") or obj.Name:lower():find("rainbow")) then
+               if obj.Parent and obj.Parent:FindFirstChild("Humanoid") == nil then
+                  obj.CFrame = myHrp.CFrame * CFrame.new(math.random(-3, 3), 0, math.random(-3, 3))
+                  count = count + 1
+               end
+            end
+         end
+         
+         Rayfield:Notify({Title = "ดูดไอเทมสำเร็จ", Content = "ดึงบล็อกมาหาคุณทั้งหมด " .. count .. " ชิ้น!", Duration = 2})
+      end)
+   end,
+})
+
+-- ===================================================
+-- แท็บที่ 4: วาร์ปหาผู้เล่นอื่น
+-- ===================================================
+local TPTab = Window:CreateTab("🌀 วาร์ปหาคน", 4483362458)
+TPTab:CreateSection("📍 เลือกผู้เล่นที่จะวาร์ปไปหา")
+
+local selectedPlayerName = ""
+local function getPlayerNames()
+   local names = {}
+   for _, p in ipairs(Players:GetPlayers()) do
+      if p ~= LocalPlayer then table.insert(names, p.Name) end
+   end
+   if #names == 0 then table.insert(names, "ไม่มีผู้เล่นอื่น") end
+   return names
+end
+
+local PlayerDropdown = TPTab:CreateDropdown({
+   Name = "รายชื่อคนในเซิร์ฟเวอร์",
+   Options = getPlayerNames(),
+   CurrentOption = {getPlayerNames()[1]},
+   MultipleOptions = false,
+   Callback = function(Option) selectedPlayerName = Option[1] end,
+})
+
+TPTab:CreateButton({
+   Name = "🔄 อัปเดตรายชื่อคนในเซิร์ฟ",
+   Callback = function() PlayerDropdown:Refresh(getPlayerNames()) end,
+})
+
+TPTab:CreateButton({
+   Name = "🚀 วาร์ปไปหาคนนี้ทันที!",
+   Callback = function()
+      if selectedPlayerName == "" or selectedPlayerName == "ไม่มีผู้เล่นอื่น" then return end
+      local targetPlayer = Players:FindFirstChild(selectedPlayerName)
+      if targetPlayer and targetPlayer.Character and targetPlayer.Character:FindFirstChild("HumanoidRootPart") then
+         local myChar = LocalPlayer.Character
+         if myChar and myChar:FindFirstChild("HumanoidRootPart") then
+            myChar.HumanoidRootPart.CFrame = targetPlayer.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, -3)
+         end
+      end
+   end,
+})
+
+-- ===================================================
+-- แท็บที่ 5: ระบบลอยตัว (ควบคุมผ่านเมนู UI โดยตรง)
+-- ===================================================
+local FloatTab = Window:CreateTab("☁️ ระบบลอยตัว", 4483362458)
+FloatTab:CreateSection("⚙️ ควบคุมการบินและความเร็วสูงสุด 1000")
+
+local Flying = false
+local FlySpeed = 50
+local BodyGyro, BodyVelocity
+
+local function StartFly()
+    local Torso = LocalPlayer.Character and (LocalPlayer.Character:FindFirstChild("HumanoidRootPart") or LocalPlayer.Character:FindFirstChild("Torso"))
+    if not Torso then return end
+    
+    BodyGyro = Instance.new("BodyGyro", Torso)
+    BodyGyro.P = 9e4
+    BodyGyro.maxTorque = Vector3.new(9e9, 9e9, 9e9)
+    BodyGyro.cframe = Torso.CFrame
+    
+    BodyVelocity = Instance.new("BodyVelocity", Torso)
+    BodyVelocity.velocity = Vector3.new(0, 0.1, 0)
+    BodyVelocity.maxForce = Vector3.new(9e9, 9e9, 9e9)
+    
+    if LocalPlayer.Character:FindFirstChild("Humanoid") then
+        LocalPlayer.Character.Humanoid.PlatformStand = true
+    end
+    
+    task.spawn(function()
+        while Flying do
+            task.wait()
+            if BodyGyro and BodyVelocity and workspace.CurrentCamera then
+                BodyGyro.cframe = workspace.CurrentCamera.CFrame
+                BodyVelocity.velocity = workspace.CurrentCamera.CFrame.LookVector * FlySpeed
+            end
+        end
+    end)
+end
+
+local function StopFly()
+    Flying = false
+    if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+        LocalPlayer.Character.Humanoid.PlatformStand = false
+    end
+    if BodyGyro then BodyGyro:Destroy() end
+    if BodyVelocity then BodyVelocity:Destroy() end
+end
+
+FloatTab:CreateToggle({
+   Name = "เปิด/ปิด ระบบลอยตัว (Fly)",
+   CurrentValue = false,
+   Callback = function(state)
+      Flying = state
+      if Flying then
+          StartFly()
+      else
+          StopFly()
+      end
+   end,
+})
+
+FloatTab:CreateSlider({
+   Name = "ปรับความเร็วการลอย",
+   Range = {10, 1000},
+   Increment = 10,
+   Suffix = "Speed",
+   CurrentValue = 50,
+   Callback = function(Value)
+      FlySpeed = Value
+   end,
+})
